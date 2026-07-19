@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>t2 — Analytics Dashboard</title>
+<style>
+* { box-sizing: border-box; }
+body{font-family:-apple-system,'Segoe UI',Arial,sans-serif; margin:0; transition:background 0.5s;}
+body.light{background:linear-gradient(135deg,#fafafa,#f0f0f0); color:#111;}
+body.dark{background:linear-gradient(135deg,#0d0d0d,#050505); color:#eee;}
+
+.wrap{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:40px 20px;}
+
+.card{
+  width:100%; max-width:900px; border-radius:20px; padding:36px;
+  transition: all 0.3s ease-out; transform-style:preserve-3d;
+}
+.card.light{background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.05),0 10px 40px rgba(0,0,0,.08);}
+.card.dark{background:rgba(30,30,30,.92); box-shadow:0 1px 3px rgba(0,0,0,.3),0 10px 40px rgba(0,0,0,.5);}
+
+.top{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:28px; gap:20px;}
+.top-left img{height:36px; display:block; margin-bottom:6px;}
+.top-left p{margin:0; font-size:0.85rem; opacity:0.6; letter-spacing:0.5px;}
+
+.controls{display:flex; align-items:center; gap:18px;}
+
+.toggle{position:relative; width:56px; height:28px; border-radius:20px; cursor:pointer; border:none; transition:background .3s;}
+.toggle.light-bg{background:#ddd;}
+.toggle.dark-bg{background:#555;}
+.toggle .knob{
+  position:absolute; top:2px; left:2px; width:24px; height:24px; border-radius:50%;
+  background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:transform .3s;
+  display:flex; align-items:center; justify-content:center; font-size:13px;
+}
+.toggle.on .knob{transform:translateX(28px);}
+
+.ring{position:relative; width:56px; height:56px;}
+.ring span{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:0.75rem; font-weight:700;}
+
+.tabs{display:flex; gap:4px; border-bottom:1px solid; margin-bottom:24px; position:relative;}
+.tabs.light{border-color:#eee;}
+.tabs.dark{border-color:#333;}
+.tab-btn{
+  background:none; border:none; padding:10px 18px; font-size:0.85rem; font-weight:600;
+  text-transform:capitalize; cursor:pointer; opacity:0.55; transition:opacity .2s; position:relative; z-index:2;
+}
+.tab-btn.active{opacity:1; color:#FF3495;}
+.tab-underline{
+  position:absolute; bottom:-1px; height:2px; background:linear-gradient(90deg,#FF3495,#A7FC00);
+  transition:left .3s ease, width .3s ease;
+}
+
+.tab-content{display:none;}
+.tab-content.active{display:block; animation:fadein .3s ease;}
+@keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+.chart-box{border-radius:14px; padding:8px; border:1px solid; margin-bottom:16px;}
+.chart-box.light{background:#fafafa; border-color:#eee;}
+.chart-box.dark{background:rgba(255,255,255,0.03); border-color:#2a2a2a;}
+
+.legend-row{display:flex; gap:16px; flex-wrap:wrap; margin-bottom:20px;}
+.legend-item{display:flex; align-items:center; gap:6px; font-size:0.78rem; opacity:0.75;}
+.dot{width:10px; height:10px; border-radius:50%; display:inline-block;}
+
+table.kpi-table{width:100%; border-collapse:collapse; font-size:0.78rem;}
+table.kpi-table th{padding:8px 10px; text-align:left; border-bottom:2px solid #FF3495; color:#FF3495;}
+table.kpi-table td{padding:6px 10px; border-bottom:1px solid rgba(150,150,150,.2);}
+
+.actions{display:flex; gap:12px; margin-top:24px;}
+.btn-primary{
+  flex:1; padding:12px 20px; border:none; border-radius:10px; font-weight:700; font-size:0.85rem;
+  background:linear-gradient(90deg,#FF3495,#A7FC00); color:#000; cursor:pointer; transition:.2s;
+}
+.btn-primary:hover{filter:brightness(1.08);}
+.btn-secondary{
+  flex:1; padding:12px 20px; border-radius:10px; font-weight:700; font-size:0.85rem;
+  background:transparent; cursor:pointer; transition:.2s;
+}
+.btn-secondary.light{border:1px solid #ddd; color:#333;}
+.btn-secondary.dark{border:1px solid #444; color:#ccc;}
+
+.footer-note{text-align:center; font-size:0.72rem; opacity:0.4; margin-top:20px;}
+</style>
+</head>
+<body class="dark" id="body">
+
+<div class="wrap">
+<div class="card dark" id="card">
+
+  <div class="top">
+    <div class="top-left">
+      <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAACW6ADAAQAAAABAAABSwAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgBSwJbAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMAAQEBAQEBAgEBAgICAgICAwICAgIDBAMDAwMDBAQEBAQEBAQEBAQEBAQEBAUFBQUFBQYGBgYGBwcHBwcHBwcHB//bAEMBAQEBAgICAwICAwcFBAUHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB//dAAQAJv/aAAwDAQACEQMRAD8A/wA/+iiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//9D/AD/6KKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD//0f8AP/ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP//S/wA/+iiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACitLSbH+1NTttN3bPtE8cG/G7b5jBc4yM4znGRX98dt/wY0XLW0bXf7T6JMUXzUj+HJkRXx8wVz4rQsoPAYqpI5wOlAH8BVFf3+f8QMf/V0X/mOP/wALKP8AiBj/AOrov/Mcf/hZQB/AHRX9/n/EDH/1dF/5jj/8LKP+IGP/AKui/wDMcf8A4WUAfwB0V+n3/BXT/gnGP+CV37Zeofsj/wDCZf8ACd/YNB0vW/8AhIP7J/sXf/aURk8r7J9u1Hb5WMb/ADzu67RX5g0AFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFAH//0/8AP/ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigDf8Kf8AI0ab/wBhC3/9GLX++zX+BN4U/wCRo03/ALCFv/6MWv8AfZoAKKKKACiiigD/ACff+Duz/lMr4g/7ETwv/wCkrV/MTX9O3/B3Z/ymV8Qf9iJ4X/8ASVq/mJoAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAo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bP8A/HK5m9vr3U7t73UZpZ55Tukmncu7nplmYkk49TQBRooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/9D/AD/6KKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD//0f8AP/ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP//S/wA/+iiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//9P/AD/6KKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD//2Q==" alt="t2">
+      <p>Конкурентоспособность операторов связи РФ · 2016–2026</p>
+    </div>
+    <div class="controls">
+      <button class="toggle dark-bg on" id="themeToggle" onclick="toggleTheme()">
+        <div class="knob">🌙</div>
+      </button>
+      <div class="ring">
+        <svg width="56" height="56">
+          <defs>
+            <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FF3495"/>
+              <stop offset="100%" stop-color="#A7FC00"/>
+            </linearGradient>
+          </defs>
+          <circle cx="28" cy="28" r="20" fill="none" stroke="#333" stroke-width="4"/>
+          <circle cx="28" cy="28" r="20" fill="none" stroke="url(#grad)" stroke-width="4"
+            stroke-linecap="round" stroke-dasharray="125.6" stroke-dashoffset="31.4"
+            transform="rotate(-90 28 28)"/>
+        </svg>
+        <span>75%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend-row">
+    <div class="legend-item"><span class="dot" style="background:#E30611"></span>МТС</div>
+    <div class="legend-item"><span class="dot" style="background:#00B956"></span>МегаФон</div>
+    <div class="legend-item"><span class="dot" style="background:#F0BE32"></span>Билайн</div>
+    <div class="legend-item"><span class="dot" style="background:#FF3495"></span>Т2</div>
+  </div>
+
+  <div class="tabs dark" id="tabsRow">
+    <button class="tab-btn active" onclick="showTab('subs', this)">Абоненты</button>
+    <button class="tab-btn" onclick="showTab('arpu', this)">ARPU</button>
+    <button class="tab-btn" onclick="showTab('revenue', this)">Выручка</button>
+    <button class="tab-btn" onclick="showTab('oibda', this)">OIBDA</button>
+    <button class="tab-btn" onclick="showTab('table', this)">Таблица</button>
+    <div class="tab-underline" id="underline" style="left:0px; width:96px;"></div>
+  </div>
+
+  <div id="subs" class="tab-content active">
+    <div class="chart-box dark"><div>                        <script type="text/javascript">window.PlotlyConfig = {MathJaxConfig: 'local'};</script>
+        <script charset="utf-8" src="https://cdn.plot.ly/plotly-3.0.1.min.js"></script>                <div id="chart1" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("chart1")) {                    Plotly.newPlot(                        "chart1",                        [{"line":{"color":"#E30611","width":3},"marker":{"size":8},"mode":"lines+markers","name":"МТС","x":{"dtype":"i2","bdata":"4AfkB+gH6Qc="},"y":{"dtype":"f8","bdata":"AAAAAAAAVECamZmZmZlTQJqZmZmZeVRAzczMzMzMVEA="},"type":"scatter"},{"line":{"color":"#00B956","width":3},"marker":{"size":8},"mode":"lines+markers","name":"МегаФон","x":{"dtype":"i2","bdata":"4AfkB+gH6Qc="},"y":{"dtype":"f8","bdata":"mpmZmZlZU0AzMzMzM\u002fNSQHE9CtejUFNASOF6FK7XU0A="},"type":"scatter"},{"line":{"color":"#F0BE32","width":3},"marker":{"size":8},"mode":"lines+markers","name":"Билайн","x":{"dtype":"i2","bdata":"4AfkB+gH6Qc="},"y":{"dtype":"f8","bdata":"ZmZmZmYmTUAAAAAAAABJQAAAAAAAgEZAAAAAAAAAS0A="},"type":"scatter"},{"line":{"color":"#FF3495","width":3},"marker":{"size":8},"mode":"lines+markers","name":"Т2","x":{"dtype":"i2","bdata":"4AfkB+gH6Qc="},"y":{"dtype":"f8","bdata":"AAAAAACAQ0AAAAAAAABGQM3MzMzMDEhAMzMzMzNzSEA="},"type":"scatter"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#f2f5fa"},"error_y":{"color":"#f2f5fa"},"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"baxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"line":{"color":"#283442"}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scattermap":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermap"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"marker":{"line":{"color":"#283442"}},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#506784"},"line":{"color":"rgb(17,17,17)"}},"header":{"fill":{"color":"#2a3f5f"},"line":{"color":"rgb(17,17,17)"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#f2f5fa","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#f2f5fa"},"geo":{"bgcolor":"rgb(17,17,17)","lakecolor":"rgb(17,17,17)","landcolor":"rgb(17,17,17)","showlakes":true,"showland":true,"subunitcolor":"#506784"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"dark"},"paper_bgcolor":"rgb(17,17,17)","plot_bgcolor":"rgb(17,17,17)","polar":{"angularaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","radialaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"yaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"zaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"}},"shapedefaults":{"line":{"color":"#f2f5fa"}},"sliderdefaults":{"bgcolor":"#C8D4E3","bordercolor":"rgb(17,17,17)","borderwidth":1,"tickwidth":0},"ternary":{"aaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"baxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","caxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"title":{"x":0.05},"updatemenudefaults":{"bgcolor":"#506784","borderwidth":0},"xaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2}}},"font":{"color":"#e5e5e5","family":"Arial","size":13},"title":{"font":{"size":18,"color":"#fff"},"text":"Абоненты операторов, млн (2016-2025)"},"legend":{"font":{"color":"#ccc"},"orientation":"h","yanchor":"bottom","y":1.1,"xanchor":"center","x":0.5},"margin":{"t":80,"l":55,"r":25,"b":45},"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","xaxis":{"gridcolor":"#333","zerolinecolor":"#333"},"yaxis":{"gridcolor":"#333","zerolinecolor":"#333"}},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div></div>
+  </div>
+  <div id="arpu" class="tab-content">
+    <div class="chart-box dark"><div>                            <div id="chart2" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("chart2")) {                    Plotly.newPlot(                        "chart2",                        [{"marker":{"color":["#E30611","#00B956","#F0BE32","#FF3495"]},"name":"2016","opacity":0.45,"x":["МТС","МегаФон","Билайн","Т2"],"y":{"dtype":"i2","bdata":"OQExARgBBAE="},"type":"bar"},{"marker":{"color":["#E30611","#00B956","#F0BE32","#FF3495"]},"name":"2025","x":["МТС","МегаФон","Билайн","Т2"],"y":{"dtype":"i2","bdata":"gQGkAWgBSgE="},"type":"bar"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#f2f5fa"},"error_y":{"color":"#f2f5fa"},"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"baxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"line":{"color":"#283442"}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scattermap":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermap"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"marker":{"line":{"color":"#283442"}},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#506784"},"line":{"color":"rgb(17,17,17)"}},"header":{"fill":{"color":"#2a3f5f"},"line":{"color":"rgb(17,17,17)"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#f2f5fa","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#f2f5fa"},"geo":{"bgcolor":"rgb(17,17,17)","lakecolor":"rgb(17,17,17)","landcolor":"rgb(17,17,17)","showlakes":true,"showland":true,"subunitcolor":"#506784"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"dark"},"paper_bgcolor":"rgb(17,17,17)","plot_bgcolor":"rgb(17,17,17)","polar":{"angularaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","radialaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"yaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"zaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"}},"shapedefaults":{"line":{"color":"#f2f5fa"}},"sliderdefaults":{"bgcolor":"#C8D4E3","bordercolor":"rgb(17,17,17)","borderwidth":1,"tickwidth":0},"ternary":{"aaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"baxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","caxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"title":{"x":0.05},"updatemenudefaults":{"bgcolor":"#506784","borderwidth":0},"xaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2}}},"font":{"color":"#e5e5e5","family":"Arial","size":13},"title":{"font":{"size":18,"color":"#fff"},"text":"ARPU, руб\u002fмес (2016 vs 2025)"},"legend":{"font":{"color":"#ccc"},"orientation":"h","yanchor":"bottom","y":1.1,"xanchor":"center","x":0.5},"margin":{"t":80,"l":55,"r":25,"b":45},"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","xaxis":{"gridcolor":"#333","zerolinecolor":"#333"},"yaxis":{"gridcolor":"#333","zerolinecolor":"#333"},"barmode":"group"},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div></div>
+  </div>
+  <div id="revenue" class="tab-content">
+    <div class="chart-box dark"><div>                            <div id="chart3" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("chart3")) {                    Plotly.newPlot(                        "chart3",                        [{"marker":{"color":["#E30611","#00B956","#F0BE32","#FF3495"]},"name":"2024","opacity":0.45,"x":["МТС","МегаФон","Билайн","Т2"],"y":{"dtype":"f8","bdata":"ZmZmZmb6hUCamZmZmWl5QAAAAAAAQHVAAAAAAABgcUA="},"type":"bar"},{"marker":{"color":["#E30611","#00B956","#F0BE32","#FF3495"]},"name":"2025","x":["МТС","МегаФон","Билайн","Т2"],"y":{"dtype":"f8","bdata":"mpmZmZk5iUBmZmZmZtZ7QAAAAAAAIHdAZmZmZmYmc0A="},"type":"bar"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#f2f5fa"},"error_y":{"color":"#f2f5fa"},"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"baxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"line":{"color":"#283442"}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scattermap":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermap"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"marker":{"line":{"color":"#283442"}},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#506784"},"line":{"color":"rgb(17,17,17)"}},"header":{"fill":{"color":"#2a3f5f"},"line":{"color":"rgb(17,17,17)"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#f2f5fa","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#f2f5fa"},"geo":{"bgcolor":"rgb(17,17,17)","lakecolor":"rgb(17,17,17)","landcolor":"rgb(17,17,17)","showlakes":true,"showland":true,"subunitcolor":"#506784"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"dark"},"paper_bgcolor":"rgb(17,17,17)","plot_bgcolor":"rgb(17,17,17)","polar":{"angularaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","radialaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"yaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"zaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"}},"shapedefaults":{"line":{"color":"#f2f5fa"}},"sliderdefaults":{"bgcolor":"#C8D4E3","bordercolor":"rgb(17,17,17)","borderwidth":1,"tickwidth":0},"ternary":{"aaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"baxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","caxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"title":{"x":0.05},"updatemenudefaults":{"bgcolor":"#506784","borderwidth":0},"xaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2}}},"font":{"color":"#e5e5e5","family":"Arial","size":13},"title":{"font":{"size":18,"color":"#fff"},"text":"Выручка, млрд руб (2024 vs 2025)"},"legend":{"font":{"color":"#ccc"},"orientation":"h","yanchor":"bottom","y":1.1,"xanchor":"center","x":0.5},"margin":{"t":80,"l":55,"r":25,"b":45},"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","xaxis":{"gridcolor":"#333","zerolinecolor":"#333"},"yaxis":{"gridcolor":"#333","zerolinecolor":"#333"},"barmode":"group"},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div></div>
+  </div>
+  <div id="oibda" class="tab-content">
+    <div class="chart-box dark"><div>                            <div id="chart4" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("chart4")) {                    Plotly.newPlot(                        "chart4",                        [{"customdata":[["МТС"],["МегаФон"],["Билайн"],["Т2"]],"domain":{"x":[0.0,1.0],"y":[0.0,1.0]},"hole":0.55,"hovertemplate":"Оператор=%{customdata[0]}\u003cbr\u003eOIBDA_2025=%{value}\u003cextra\u003e\u003c\u002fextra\u003e","labels":["МТС","МегаФон","Билайн","Т2"],"legendgroup":"","marker":{"colors":["#E30611","#00B956","#F0BE32","#FF3495"],"line":{"color":"#1a1a1a","width":2}},"name":"","showlegend":true,"values":{"dtype":"f8","bdata":"MzMzMzNTQkDsUbgehStGQGZmZmZm5kVAzczMzMwMR0A="},"type":"pie","textfont":{"size":13},"textinfo":"percent"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#f2f5fa"},"error_y":{"color":"#f2f5fa"},"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"baxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"line":{"color":"#283442"}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scattermap":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermap"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"marker":{"line":{"color":"#283442"}},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#506784"},"line":{"color":"rgb(17,17,17)"}},"header":{"fill":{"color":"#2a3f5f"},"line":{"color":"rgb(17,17,17)"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#f2f5fa","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#f2f5fa"},"geo":{"bgcolor":"rgb(17,17,17)","lakecolor":"rgb(17,17,17)","landcolor":"rgb(17,17,17)","showlakes":true,"showland":true,"subunitcolor":"#506784"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"dark"},"paper_bgcolor":"rgb(17,17,17)","plot_bgcolor":"rgb(17,17,17)","polar":{"angularaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","radialaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"yaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"zaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"}},"shapedefaults":{"line":{"color":"#f2f5fa"}},"sliderdefaults":{"bgcolor":"#C8D4E3","bordercolor":"rgb(17,17,17)","borderwidth":1,"tickwidth":0},"ternary":{"aaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"baxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","caxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"title":{"x":0.05},"updatemenudefaults":{"bgcolor":"#506784","borderwidth":0},"xaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2}}},"legend":{"tracegroupgap":0,"font":{"color":"#ccc"},"orientation":"h","yanchor":"bottom","y":1.1,"xanchor":"center","x":0.5},"font":{"color":"#e5e5e5","family":"Arial","size":13},"title":{"font":{"size":18,"color":"#fff"},"text":"OIBDA margin, % (2025)"},"margin":{"t":80,"l":55,"r":25,"b":45},"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","xaxis":{"gridcolor":"#333","zerolinecolor":"#333"},"yaxis":{"gridcolor":"#333","zerolinecolor":"#333"}},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div></div>
+  </div>
+  <div id="table" class="tab-content">
+    <table class="dataframe kpi-table">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Показатель</th>
+      <th>МТС</th>
+      <th>МегаФон</th>
+      <th>Билайн</th>
+      <th>Т2 (Tele2)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Абоненты, млн (2016)</td>
+      <td>80.0</td>
+      <td>77.4</td>
+      <td>58.3</td>
+      <td>39.0</td>
+    </tr>
+    <tr>
+      <td>Абоненты, млн (2020)</td>
+      <td>78.4</td>
+      <td>75.8</td>
+      <td>н/д (перестал раскр.)</td>
+      <td>~44</td>
+    </tr>
+    <tr>
+      <td>Абоненты, млн (2024)</td>
+      <td>81.9</td>
+      <td>77.26</td>
+      <td>н/д</td>
+      <td>48.1</td>
+    </tr>
+    <tr>
+      <td>Абоненты, млн (2025)</td>
+      <td>83.2</td>
+      <td>79.37</td>
+      <td>~54 (оценка)</td>
+      <td>48.9</td>
+    </tr>
+    <tr>
+      <td>ARPU, руб/мес (2016)</td>
+      <td>313</td>
+      <td>~305 ($233*курс, оценка)</td>
+      <td>н/д</td>
+      <td>н/д</td>
+    </tr>
+    <tr>
+      <td>ARPU, руб/мес (2020)</td>
+      <td>350</td>
+      <td>~340</td>
+      <td>н/д</td>
+      <td>н/д</td>
+    </tr>
+    <tr>
+      <td>ARPU, руб/мес (2024)</td>
+      <td>385</td>
+      <td>~410 (оценка)</td>
+      <td>н/д</td>
+      <td>~320 (оценка)</td>
+    </tr>
+    <tr>
+      <td>ARPU, руб/мес (2025, 1П)</td>
+      <td>385</td>
+      <td>~420</td>
+      <td>н/д</td>
+      <td>~330</td>
+    </tr>
+    <tr>
+      <td>Выручка, млрд руб (2016)</td>
+      <td>436 (оценка)</td>
+      <td>313 (оценка)</td>
+      <td>~277 (оценка)</td>
+      <td>~140 (оценка)</td>
+    </tr>
+    <tr>
+      <td>Выручка, млрд руб (2024)</td>
+      <td>703.3</td>
+      <td>406.6</td>
+      <td>~340 (оценка)</td>
+      <td>~278 (оценка)</td>
+    </tr>
+    <tr>
+      <td>Выручка, млрд руб (2025)</td>
+      <td>807.2</td>
+      <td>445.4</td>
+      <td>~370 (оценка)</td>
+      <td>306.4</td>
+    </tr>
+    <tr>
+      <td>OIBDA margin, % (2016)</td>
+      <td>н/д</td>
+      <td>н/д</td>
+      <td>н/д</td>
+      <td>н/д</td>
+    </tr>
+    <tr>
+      <td>OIBDA margin, % (2024)</td>
+      <td>36.65</td>
+      <td>44.26</td>
+      <td>43.1</td>
+      <td>~44</td>
+    </tr>
+    <tr>
+      <td>OIBDA margin, % (2025, 1П)</td>
+      <td>36.65</td>
+      <td>44.34</td>
+      <td>43.8</td>
+      <td>46.1</td>
+    </tr>
+    <tr>
+      <td>Чистая прибыль, млрд руб (2025, 1П)</td>
+      <td>7.7</td>
+      <td>17.1</td>
+      <td>н/д</td>
+      <td>н/д (не раскрывает отдельно)</td>
+    </tr>
+    <tr>
+      <td>NPS (последние доступные данные)</td>
+      <td>н/д (публично не раскрывает)</td>
+      <td>н/д</td>
+      <td>н/д</td>
+      <td>56% (2012, устаревшие данные)</td>
+    </tr>
+    <tr>
+      <td>Churn rate, %/мес (ориентир по отрасли)</td>
+      <td>1.5-2.0</td>
+      <td>1.5-2.0</td>
+      <td>2.0-2.5 (оценка)</td>
+      <td>1.8-2.2 (оценка)</td>
+    </tr>
+  </tbody>
+</table>
+  </div>
+
+  <div class="actions">
+    <button class="btn-primary">Скачать отчёт</button>
+    <button class="btn-secondary dark">Экспорт CSV</button>
+  </div>
+
+  <div class="footer-note">Источники: отчётность МТС, МегаФон, Билайн, Т2 · Роскомнадзор · ЦБ РФ · июль 2026</div>
+
+</div>
+</div>
+
+<script>
+let isDark = true;
+
+function toggleTheme() {
+  isDark = !isDark;
+  const body = document.getElementById('body');
+  const card = document.getElementById('card');
+  const toggle = document.getElementById('themeToggle');
+  const tabsRow = document.getElementById('tabsRow');
+  const chartBoxes = document.querySelectorAll('.chart-box');
+  const btnSec = document.querySelector('.btn-secondary');
+
+  if (isDark) {
+    body.className = 'dark'; card.className = 'card dark';
+    toggle.className = 'toggle dark-bg on'; toggle.querySelector('.knob').textContent = '🌙';
+    tabsRow.className = 'tabs dark';
+    chartBoxes.forEach(el => el.className = 'chart-box dark');
+    btnSec.className = 'btn-secondary dark';
+  } else {
+    body.className = 'light'; card.className = 'card light';
+    toggle.className = 'toggle light-bg'; toggle.querySelector('.knob').textContent = '☀️';
+    tabsRow.className = 'tabs light';
+    chartBoxes.forEach(el => el.className = 'chart-box light');
+    btnSec.className = 'btn-secondary light';
+  }
+}
+
+const tabPositions = {subs:0, arpu:96, revenue:96*2, oibda:96*3, table:96*4};
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  const underline = document.getElementById('underline');
+  underline.style.left = tabPositions[id] + 'px';
+  window.dispatchEvent(new Event('resize'));
+}
+
+// 3D tilt effect
+const card = document.getElementById('card');
+card.addEventListener('mousemove', (e) => {
+  const rect = card.getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const cx = rect.width/2, cy = rect.height/2;
+  const rotateY = (x - cx) / cx * 4;
+  const rotateX = (y - cy) / cy * -4;
+  card.style.transform = `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+});
+card.addEventListener('mouseleave', () => {
+  card.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg)';
+});
+</script>
+
+</body>
+</html>
